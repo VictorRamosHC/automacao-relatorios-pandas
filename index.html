@@ -3,49 +3,116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Automação de Relatórios Gerenciais | Python & Pandas</title>
+  <title>ETL // Automação de Relatórios | VictorRamosHC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #111a2e;
-      --border: #23314d;
-      --text: #e6edf7;
-      --muted: #93a4c3;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --error: #ef4444;
+      --bg: #050507;
+      --bg-grid: rgba(255, 30, 56, 0.06);
+      --card: #0b0b10;
+      --card-elevated: #111118;
+      --border: #262630;
+      --border-red: rgba(255, 30, 56, 0.45);
+      --text: #ffffff;
+      --muted: #9ca3af;
+      --primary: #ff1e38;
+      --primary-hover: #e0122b;
+      --primary-glow: rgba(255, 30, 56, 0.35);
+      --success: #ffffff;
+      --error: #ff1e38;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
       color: var(--text);
       line-height: 1.6;
-      padding: 2rem 1rem;
+      padding: 2rem 1rem 3rem;
+      min-height: 100vh;
     }
-    .container { max-width: 920px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 2rem; }
-    header h1 { font-size: 1.85rem; margin-bottom: 0.5rem; }
-    header p { color: var(--muted); font-size: 0.98rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border-red);
+      padding-bottom: 0.65rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      display: inline-block;
+    }
+    header {
+      text-align: left;
+      margin-bottom: 2rem;
+      border-left: 3px solid var(--primary);
+      padding-left: 1.15rem;
+    }
+    header h1 {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+      color: var(--text);
+      text-shadow: 0 0 18px rgba(255, 30, 56, 0.25);
+    }
+    header h1 span { color: var(--primary); }
+    header p { color: var(--muted); font-size: 0.9rem; }
     .card {
+      position: relative;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
       padding: 1.5rem;
       margin-bottom: 1.5rem;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 48px;
+      height: 2px;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
     }
     .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 10px;
+      border: 1px dashed var(--border-red);
+      background: rgba(255, 30, 56, 0.02);
       padding: 2.2rem 1rem;
       text-align: center;
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
     }
-    .dropzone.dragover {
+    .dropzone:hover, .dropzone.dragover {
       border-color: var(--primary);
-      background: rgba(59, 130, 246, 0.08);
+      background: rgba(255, 30, 56, 0.08);
+      box-shadow: inset 0 0 24px rgba(255, 30, 56, 0.12);
     }
     .dropzone input { display: none; }
     .actions {
@@ -56,34 +123,53 @@
       margin-top: 1.25rem;
     }
     button {
+      font-family: "Orbitron", sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 0.7rem 1.25rem;
-      font-size: 0.95rem;
-      font-weight: 600;
+      color: #ffffff;
+      border: 1px solid var(--primary);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+      padding: 0.75rem 1.35rem;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
     }
-    button:hover:not(:disabled) { background: var(--primary-hover); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: 0 0 18px var(--primary-glow);
+      transform: translateY(-1px);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--text);
     }
-    button.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.05); }
-    button.success { background: var(--success); }
+    button.secondary:hover:not(:disabled) {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      box-shadow: none;
+    }
+    button.success {
+      background: #ffffff;
+      color: #050507;
+      border-color: #ffffff;
+    }
+    button.success:hover:not(:disabled) {
+      background: #e5e7eb;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
     .status {
       margin-top: 1rem;
       padding: 0.85rem 1rem;
-      border-radius: 8px;
       display: none;
-      font-size: 0.92rem;
+      font-size: 0.85rem;
+      border-left: 3px solid var(--primary);
     }
-    .status.error { display: block; background: rgba(239,68,68,0.12); border: 1px solid var(--error); color: #fca5a5; }
-    .status.info { display: block; background: rgba(59,130,246,0.12); border: 1px solid var(--primary); color: #bfdbfe; }
+    .status.error { display: block; background: rgba(255, 30, 56, 0.12); border: 1px solid var(--error); color: #fecdd3; }
+    .status.info { display: block; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-red); color: #ffffff; }
     .kpis {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -91,34 +177,70 @@
       margin-bottom: 1.25rem;
     }
     .kpi {
-      background: rgba(255,255,255,0.03);
+      background: var(--card-elevated);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-top: 2px solid var(--primary);
       padding: 1rem;
     }
-    .kpi .label { font-size: 0.8rem; color: var(--muted); }
-    .kpi .value { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+    .kpi .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .kpi .value {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 0.35rem;
+      color: var(--text);
+    }
+    h2, h3 {
+      font-family: "Orbitron", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 1rem;
+      color: var(--text);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.85rem; }
     th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
+    th {
+      color: var(--primary);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+    }
     pre {
-      background: #070c16;
+      background: #030305;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-left: 2px solid var(--primary);
       padding: 1rem;
       overflow-x: auto;
-      font-size: 0.85rem;
-      color: #cbd5e1;
+      font-size: 0.82rem;
+      color: #e5e7eb;
       margin-top: 0.75rem;
     }
-    details summary { cursor: pointer; font-weight: 600; color: var(--text); }
+    details summary {
+      cursor: pointer;
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text);
+    }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
+    <div class="hud-bar">
+      <span class="hud-tag"><span class="hud-dot"></span> SYS.ONLINE // VICTORRAMOSHC</span>
+      <span>PIPELINE: PYTHON + PANDAS // HUD v2.0</span>
+    </div>
     <header>
-      <h1>Automação de Relatórios Gerenciais</h1>
+      <h1>ETL <span>//</span> Automação de Relatórios</h1>
       <p>Envie seu CSV bruto para limpeza automática com Python + Pandas e baixe o relatório Excel (.xlsx) formatado.</p>
     </header>
 
