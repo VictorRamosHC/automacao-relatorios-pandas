@@ -37,6 +37,18 @@ class handler(BaseHTTPRequestHandler):
         self._send_cors_headers()
         self.end_headers()
 
+    def do_GET(self) -> None:
+        index_path = ROOT_DIR / "index.html"
+        if not index_path.exists():
+            self._send_json(404, {"erro": "index.html não encontrado."})
+            return
+        body = index_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self) -> None:
         try:
             content_length = int(self.headers.get("Content-Length", 0))
