@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automação de Relatórios Gerenciais | Python & Pandas</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111a2e;
+      --border: #23314d;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 1.85rem; margin-bottom: 0.5rem; }
+    header p { color: var(--muted); font-size: 0.98rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 2.2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.08);
+    }
+    .dropzone input { display: none; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.25rem;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.05); }
+    button.success { background: var(--success); }
+    .status {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      display: none;
+      font-size: 0.92rem;
+    }
+    .status.error { display: block; background: rgba(239,68,68,0.12); border: 1px solid var(--error); color: #fca5a5; }
+    .status.info { display: block; background: rgba(59,130,246,0.12); border: 1px solid var(--primary); color: #bfdbfe; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .kpi {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); }
+    .kpi .value { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    pre {
+      background: #070c16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 0.75rem;
+    }
+    details summary { cursor: pointer; font-weight: 600; color: var(--text); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Automação de Relatórios Gerenciais</h1>
+      <p>Envie seu CSV bruto para limpeza automática com Python + Pandas e baixe o relatório Excel (.xlsx) formatado.</p>
+    </header>
+
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="fileInput" accept=".csv,text/csv" />
+        <p><strong>Arraste e solte seu arquivo .csv aqui</strong></p>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-top: 0.35rem;">
+          ou clique para selecionar do computador
+        </p>
+        <p id="fileName" style="margin-top: 0.75rem; color: #93c5fd; font-size: 0.9rem;"></p>
+      </div>
+
+      <div class="actions">
+        <button id="processBtn" disabled>Processar e Gerar Excel</button>
+        <button id="sampleBtn" class="secondary">Testar com Dados de Exemplo</button>
+      </div>
+
+      <div id="statusBox" class="status"></div>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <h2>Resultado do Processamento</h2>
+        <button id="downloadBtn" class="success">Baixar relatorio_gerencial.xlsx</button>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <h3 style="font-size: 1rem; margin-top: 0.5rem;">Resumo por Categoria</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Categoria</th>
+            <th>Qtd. Chamados</th>
+            <th>Receita Total</th>
+            <th>Ticket Médio</th>
+          </tr>
+        </thead>
+        <tbody id="catBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Manual de Funcionamento (Interface Web &amp; Script Python)</summary>
+        <div style="margin-top: 1rem; font-size: 0.92rem; color: var(--muted);">
+          <p><strong>Colunas obrigatórias no CSV:</strong> <code>id_chamado</code>, <code>cliente</code>, <code>data_abertura</code>, <code>categoria</code>, <code>status</code>, <code>valor</code>.</p>
+          <p style="margin-top: 0.5rem;"><strong>Uso local via terminal (CLI):</strong></p>
+          <pre>pip install -r requirements.txt
+python gerar_relatorio.py --manual
+python gerar_relatorio.py --entrada dados/brutos/atendimentos_brutos.csv --saida dados/saida/relatorio_gerencial.xlsx</pre>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    const VERCEL_API_URL = "https://automacao-relatorios-pandas.vercel.app/api/processar";
+    const API_URL = window.location.hostname.endsWith("github.io")
+      ? VERCEL_API_URL
+      : "/api/processar";
+
+    const SAMPLE_CSV = `id_chamado,cliente,data_abertura,categoria,status,valor
+1001,  ana silva ,2026-01-05,Suporte Técnico,Concluído,"R$ 1.250,50"
+1001,ana silva,2026-01-05,Suporte Técnico,Concluído,"R$ 1.250,50"
+1002,,06/01/2026,Consultoria,Em Andamento,850.00
+1003,CARLOS SOUZA,07-01-2026,Implantação,Concluído,"R$ 3.400,00"
+1004,mariana costa,2026-02-10,Suporte Técnico,Concluído,"R$ 620,00"
+1005,João Pereira,15/02/2026,Consultoria,Cancelado,0`;
+
+    let currentCsvText = "";
+    let lastXlsxBase64 = "";
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const fileNameEl = document.getElementById("fileName");
+    const processBtn = document.getElementById("processBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+    const statusBox = document.getElementById("statusBox");
+    const resultCard = document.getElementById("resultCard");
+    const kpisEl = document.getElementById("kpis");
+    const catBody = document.getElementById("catBody");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    function setStatus(msg, type) {
+      statusBox.textContent = msg;
+      statusBox.className = "status " + type;
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentCsvText = e.target.result;
+        fileNameEl.textContent = `Arquivo selecionado: ${file.name}`;
+        processBtn.disabled = false;
+        statusBox.className = "status";
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    async function processarCsv(csvText) {
+      setStatus("Processando arquivo com Pandas...", "info");
+      processBtn.disabled = true;
+      sampleBtn.disabled = true;
+      resultCard.classList.add("hidden");
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ csv: csvText }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || "Erro ao processar CSV.");
+        }
+
+        lastXlsxBase64 = data.xlsx_base64;
+        const r = data.resumo;
+
+        kpisEl.innerHTML = `
+          <div class="kpi"><div class="label">Linhas Brutas</div><div class="value">${r.linhas_brutas}</div></div>
+          <div class="kpi"><div class="label">Duplicatas Removidas</div><div class="value">${r.duplicatas_removidas}</div></div>
+          <div class="kpi"><div class="label">Chamados Válidos</div><div class="value">${r.linhas_finais}</div></div>
+          <div class="kpi"><div class="label">Receita Total</div><div class="value">${formatBRL(r.receita_total)}</div></div>
+          <div class="kpi"><div class="label">Ticket Médio</div><div class="value">${formatBRL(r.ticket_medio)}</div></div>
+        `;
+
+        catBody.innerHTML = (r.por_categoria || []).map((row) => `
+          <tr>
+            <td>${row.categoria}</td>
+            <td>${row.qtd_chamados}</td>
+            <td>${formatBRL(row.receita_total)}</td>
+            <td>${formatBRL(row.ticket_medio)}</td>
+          </tr>
+        `).join("");
+
+        resultCard.classList.remove("hidden");
+        statusBox.className = "status";
+      } catch (err) {
+        setStatus(err.message, "error");
+      } finally {
+        processBtn.disabled = !currentCsvText;
+        sampleBtn.disabled = false;
+      }
+    }
+
+    processBtn.addEventListener("click", () => processarCsv(currentCsvText));
+    sampleBtn.addEventListener("click", () => {
+      currentCsvText = SAMPLE_CSV;
+      fileNameEl.textContent = "Arquivo selecionado: exemplo_atendimentos.csv";
+      processarCsv(SAMPLE_CSV);
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!lastXlsxBase64) return;
+      const bin = atob(lastXlsxBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "relatorio_gerencial.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
